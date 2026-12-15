@@ -1,0 +1,41 @@
+/* ASTRO 사이트 테마에 맞춘 겉모습 (흰색 · 검정 · 남색) */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Michroma&display=swap");
+:root, :root[data-astro="white"] {
+  --bg: #f3f6fb; --panel: #ffffff; --fg: #0e1838; --muted: #5a6580; --line: #d6ddea;
+  --orange: #2456d6; --measure: #e8710a; --grid: #cdd6e6; --stage: #e9eff8; --sel: rgba(36, 86, 214, .08);
+  --accent: #2456d6; --accent-ink: #ffffff; --soft: #eef2f9;
+  --font-body: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  --display: "Michroma", "Pretendard Variable", Pretendard, sans-serif;
+  --shadow: 0 8px 28px rgba(20, 40, 100, .07);
+  color-scheme: light;
+}
+:root[data-astro="black"] {
+  --bg: #0b0b0e; --panel: #15161b; --fg: #f2f3f6; --muted: #a9adb8; --line: #2a2d36;
+  --orange: #6f9bff; --measure: #ffa44d; --grid: #2b2f39; --stage: #0f1015; --sel: rgba(111, 155, 255, .13);
+  --accent: #6f9bff; --accent-ink: #0b0b0e; --soft: #1c1e25; --shadow: none; color-scheme: dark;
+}
+:root[data-astro="navy"] {
+  --bg: #0a1640; --panel: #101f52; --fg: #f4f7ff; --muted: #b3c0e3; --line: #26397a;
+  --orange: #7aa6ff; --measure: #ffad5c; --grid: #22346e; --stage: #081232; --sel: rgba(122, 166, 255, .15);
+  --accent: #7aa6ff; --accent-ink: #0a1640; --soft: #15276a; --shadow: none; color-scheme: dark;
+}
+body { font-family: var(--font-body); }
+.card { border-radius: 16px; box-shadow: var(--shadow); }
+.card h2 { font-family: var(--display); font-weight: 400; letter-spacing: .08em; font-size: .7rem; color: var(--accent); }
+.stage { border-radius: 16px; }
+.dl { border-radius: 12px; color: var(--accent-ink); background: var(--accent); }
+.modes button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.controls button, .controls .grp { box-shadow: 0 2px 10px rgba(14, 24, 56, .08); }
+.controls button[aria-pressed="true"], .controls .grp button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.parts button[aria-current="true"] { border-color: var(--accent); }
+.tag.t3d { color: var(--accent); border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline-color: var(--accent); }
+/* 사이트 안에 넣었을 때: 제목 줄·하단 로고는 사이트 쪽에서 보여 주므로 숨김, 높이는 사이트 화면 기준 */
+.embed body { background: transparent; }
+.embed .wrap { padding: 4px 2px 12px; max-width: none; }
+.embed .wrap > header, .embed .credit { display: none !important; }
+.embed .stage { height: clamp(460px, calc(var(--pvh, 860px) * .74), 800px); min-height: 0; }
+.embed .stage.maxi { height: auto; }
+.embed .stage:fullscreen { height: 100%; }
+@media (max-width: 900px) { .embed .stage { height: clamp(400px, calc(var(--pvh, 800px) * .62), 640px); } }

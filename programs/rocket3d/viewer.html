@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="../common/embed.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>로켓 3D 설계 보기 | ASTRO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root { --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font-size: 14px; line-height: 1.55; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+.mainc { min-width: 0; display: grid; gap: 14px; }
+.top { display: flex; align-items: flex-end; gap: 10px 16px; flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; }
+.top .code { font-family: var(--display); font-size: .78rem; letter-spacing: .1em; color: var(--accent); }
+.top .sub { color: var(--muted); font-size: .88rem; flex-basis: 100%; }
+.embed .top { display: none; }
+.stage { position: relative; background: var(--stage); border: 1px solid var(--line); overflow: hidden; height: min(78vh, 760px); min-height: 460px; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.stage.measuring canvas { cursor: crosshair; }
+.stage.maxi { position: fixed; inset: 0; z-index: 100; height: auto; min-height: 0; border-radius: 0; border: none; }
+.stage:fullscreen { border-radius: 0; border: none; height: 100%; }
+.controls { position: absolute; left: 12px; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 3; pointer-events: none; }
+.controls > * { pointer-events: auto; }
+.controls button { font: 500 .82rem var(--font-body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.controls button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.controls .end { margin-left: auto; }
+.controls .exp { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: .8rem; color: var(--muted); }
+.controls .exp input { width: 110px; accent-color: var(--accent); }
+.msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--muted); z-index: 2; pointer-events: none; font-size: .92rem; }
+.msg.err { color: #e5484d; }
+.readout { position: absolute; left: 12px; bottom: 12px; z-index: 3; background: var(--panel); border: 1px solid var(--measure); border-radius: 10px; padding: 7px 12px; font-size: .82rem; display: flex; gap: 10px; align-items: center; }
+.readout b { font-family: var(--font-mono); font-size: 1.05rem; color: var(--measure); }
+.readout button { font: 500 .76rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.mlab { position: absolute; z-index: 3; transform: translate(-50%, -140%); font: 600 .78rem var(--font-mono); color: var(--measure); background: var(--panel); border: 1px solid var(--measure); border-radius: 6px; padding: 1px 7px; pointer-events: none; white-space: nowrap; }
+.hint { position: absolute; right: 12px; bottom: 10px; font-size: .74rem; color: var(--muted); z-index: 3; text-align: right; pointer-events: none; }
+aside { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; min-width: 0; }
+.card h2 { margin: 0 0 10px; }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: .86rem; }
+dt { color: var(--muted); } dd { margin: 0; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; word-break: break-word; }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; max-height: 420px; overflow: auto; }
+.parts li.grp { font: 600 .74rem var(--font-body); color: var(--muted); margin: 8px 2px 2px; }
+.parts li.grp:first-child { margin-top: 0; }
+.parts button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; font: 500 .86rem var(--font-body); color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 6px 8px; cursor: pointer; }
+.parts button:hover { border-color: var(--line); }
+.parts button[aria-current="true"] { background: var(--sel); border-color: var(--accent); }
+.parts i { width: 12px; height: 12px; border-radius: 4px; flex: none; border: 1px solid rgba(0, 0, 0, .15); }
+.parts span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parts small { font-family: var(--font-mono); color: var(--muted); font-size: .72rem; }
+.detail h3 { margin: 0; font-size: 1.1rem; }
+.detail .meta { color: var(--muted); font-size: .8rem; margin: 2px 0 10px; }
+.detail p.note { margin: 10px 0 0; font-size: .86rem; white-space: pre-wrap; }
+.dl { margin-top: 12px; width: 100%; font: 700 .88rem var(--font-body); border: none; padding: 10px 12px; cursor: pointer; }
+.desc { white-space: pre-wrap; font-size: .92rem; }
+.chart { width: 100%; height: 150px; display: block; }
+.kv { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: .8rem; color: var(--muted); }
+.kv b { color: var(--fg); font-family: var(--font-mono); font-weight: 500; }
+.note2 { color: var(--muted); font-size: .76rem; margin: 6px 0 0; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } .stage { height: 64vh; min-height: 400px; } }
+</style>
+<link rel="stylesheet" href="../common/skin.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="mainc">
+    <div class="top"><div><div class="code" id="vCode"></div><h1 id="vName">로켓 3D 설계</h1></div><p class="sub" id="vSum"></p></div>
+    <div class="stage" id="stage">
+      <div class="controls">
+        <button type="button" id="bHome" title="처음 시점">⟲ 처음 시점</button>
+        <span class="exp"><label for="bExp">분해</label><input type="range" id="bExp" min="0" max="100" value="0"></span>
+        <button type="button" id="bCut" aria-pressed="false" title="반으로 잘라 속 보기">단면</button>
+        <button type="button" id="bRuler" aria-pressed="false" title="두 점을 눌러 길이 재기">자 (길이 재기)</button>
+        <button type="button" id="bSolo" aria-pressed="false" title="고른 부품만 보기" disabled>부품만 보기</button>
+        <button type="button" id="bFull" class="end">⛶ 전체화면</button>
+      </div>
+      <div class="msg" id="vMsg">설계를 불러오는 중입니다…</div>
+      <div class="readout" id="readout" hidden><span>거리</span><b id="rdVal">-</b><button type="button" id="rdClr">지우기</button></div>
+      <div class="hint" id="vHint">끌기: 돌리기 · 휠/두 손가락: 확대 · 우클릭/세 손가락: 이동 · 부품을 누르면 선택</div>
+    </div>
+    <div class="card" id="cDesc" hidden><h2>DESCRIPTION</h2><div class="desc" id="vDesc"></div></div>
+  </div>
+  <aside>
+    <div class="card"><h2>SPECIFICATIONS</h2><dl id="vSpecs"></dl></div>
+    <div class="card"><h2>PARTS</h2><ul class="parts" id="vParts"></ul></div>
+    <div class="card detail" id="cDetail" hidden>
+      <h2>SELECTED PART</h2>
+      <h3 id="dName"></h3><p class="meta" id="dMeta"></p>
+      <dl id="dDims"></dl>
+      <p class="note" id="dNote" hidden></p>
+      <button class="dl" id="dDl" type="button">이 부품 3D 파일 내려받기</button>
+    </div>
+    <div class="card" id="cThrust" hidden><h2>THRUST CURVE</h2><canvas class="chart" id="thrustC"></canvas><div class="kv" id="thrustKv"></div></div>
+    <div class="card" id="cFlight" hidden><h2>FLIGHT SIMULATION</h2><canvas class="chart" id="flightC"></canvas><div class="kv" id="flightKv"></div><p class="note2" id="flightNote"></p></div>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script>
+(function () {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const stage = $("stage"), msgEl = $("vMsg");
+const say = (t, err) => { msgEl.hidden = !t; msgEl.textContent = t || ""; msgEl.classList.toggle("err", !!err); };
+if (!window.THREE) { say("3D 화면을 그리는 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주십시오.", true); return; }
+
+// ---------------- scene ----------------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.localClippingEnabled = true;
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 200000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(1, 2, 1.4); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-1.5, 0.5, -1); scene.add(fill);
+let grid = null;
+function themeScene() {
+  scene.background = new THREE.Color(css("--stage") || "#e9eff8");
+  if (grid) scene.remove(grid);
+  const g = new THREE.Color(css("--grid") || "#cdd6e6");
+  grid = new THREE.GridHelper(2000, 40, g, g); grid.material.transparent = true; grid.material.opacity = 0.7; scene.add(grid);
+  needs = true;
+}
+const cutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+let needs = true;
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); needs = true; }
+new ResizeObserver(resize).observe(stage);
+controls.addEventListener("change", () => { needs = true; });
+function loop() { requestAnimationFrame(loop); if (controls.update() || needs) { renderer.render(scene, camera); needs = false; placeMLabel(); } }
+
+// ---------------- loading ----------------
+const UNIT = { mm: 1, cm: 10, m: 1000, in: 25.4, inch: 25.4 };
+const AXIS = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1] };
+function parseSTL(buf) {
+  const u8 = new Uint8Array(buf);
+  const head = new TextDecoder().decode(u8.subarray(0, Math.min(512, u8.length))).trim().toLowerCase();
+  const dv = new DataView(buf);
+  const nBin = u8.length >= 84 ? dv.getUint32(80, true) : 0;
+  const isBin = u8.length === 84 + nBin * 50;
+  const g = new THREE.BufferGeometry();
+  if (isBin || !head.startsWith("solid")) {
+    const pos = new Float32Array(nBin * 9); let o = 84;
+    for (let i = 0; i < nBin; i++) { o += 12; for (let j = 0; j < 9; j++) { pos[i * 9 + j] = dv.getFloat32(o, true); o += 4; } o += 2; }
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  } else {
+    const txt = new TextDecoder().decode(u8), re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g, arr = []; let m;
+    while ((m = re.exec(txt))) arr.push(+m[1], +m[2], +m[3]);
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(arr), 3));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+async function fetchBuf(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }
+async function fetchText(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status}`); return r.text(); }
+
+let D = null, files = {}, base = "", unit = 1;
+const root = new THREE.Group(); scene.add(root);           // y-up, mm, tail at y = 0
+const fix = new THREE.Group(); root.add(fix);              // file coordinates → nose up
+let items = [];   // { p, meshes:[], color, center }
+let sel = null, solo = false, expl = 0, cut = false;
+function urlOf(path) {
+  if (!path) return "";
+  if (files[path]) return files[path];
+  const bn = path.split("/").pop();
+  if (files[bn]) return files[bn];
+  if (/^(https?:|blob:|data:)/.test(path)) return path;
+  return base ? new URL(path, base).href : path;
+}
+function matFor(color, opacity) {
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(color || "#9aa3ab"), roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide,
+    transparent: opacity < 1, opacity: opacity == null ? 1 : opacity, clippingPlanes: [] });
+}
+const fileName = (p) => p.fileName || String(p.file || "").split("?")[0].split("/").pop();
+async function buildPart(p) {
+  const url = urlOf(p.file);
+  if (!url) return [];
+  let ext = (fileName(p).split(".").pop() || "").toLowerCase();
+  const buf = await fetchBuf(url);
+  if (ext !== "stl" && ext !== "obj") {   // 확장자가 없는 주소: 내용으로 판단
+    const n = buf.byteLength >= 84 ? new DataView(buf).getUint32(80, true) : -1;
+    const head = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(2000, buf.byteLength)));
+    ext = buf.byteLength === 84 + n * 50 || /^\s*solid[\s\S]*facet/.test(head) ? "stl" : /^\s*(v|o|g|#)\s/m.test(head) ? "obj" : ext;
+  }
+  let obj;
+  if (ext === "stl") { obj = new THREE.Mesh(parseSTL(buf), matFor(p.color, p.opacity)); }
+  else if (ext === "obj") {
+    obj = new THREE.OBJLoader().parse(new TextDecoder().decode(buf));
+    obj.traverse((o) => { if (o.isMesh) { o.geometry.computeVertexNormals(); o.material = matFor(p.color, p.opacity); } });
+  } else throw new Error(`${p.file}: STL 또는 OBJ 파일만 볼 수 있습니다.`);
+  const grp = new THREE.Group(); grp.add(obj);
+  const s = +p.scale || 1;
+  grp.scale.setScalar(s);
+  const r = (p.rotation || [0, 0, 0]).map((d) => (+d || 0) * Math.PI / 180);
+  grp.rotation.set(r[0], r[1], r[2]);
+  const t = p.position || [0, 0, 0];
+  grp.position.set(+t[0] || 0, +t[1] || 0, +t[2] || 0);
+  const out = [grp];
+  const c = p.copies;
+  if (c && (+c.count || 0) > 1) {
+    const ax = new THREE.Vector3(...(AXIS[String(c.axis || D.noseAxis || "+z").toLowerCase()] || AXIS["+z"]));
+    const step = (+c.angle || 360 / +c.count) * Math.PI / 180;
+    for (let k = 1; k < +c.count; k++) {
+      const cl = grp.clone(true);
+      cl.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
+      const q = new THREE.Quaternion().setFromAxisAngle(ax, step * k);
+      cl.position.applyQuaternion(q); cl.quaternion.premultiply(q);
+      out.push(cl);
+    }
+  }
+  return out;
+}
+function meshesOf(it) { const a = []; it.objs.forEach((o) => o.traverse((m) => { if (m.isMesh) a.push(m); })); return a; }
+
+async function load(manifest, fileMap, baseUrl) {
+  D = manifest; files = fileMap || {}; base = baseUrl || "";
+  items.forEach((it) => it.objs.forEach((o) => fix.remove(o))); items = [];
+  sel = null; solo = false; clearMeasure();
+  if (!D || !Array.isArray(D.parts) || !D.parts.length) { say("rocket.json 에 parts(부품 목록)가 없습니다.", true); return; }
+  unit = UNIT[String(D.units || "mm").toLowerCase()] || 1;
+  fix.scale.setScalar(unit);
+  const nose = new THREE.Vector3(...(AXIS[String(D.noseAxis || "+z").toLowerCase()] || AXIS["+z"]));
+  fix.quaternion.setFromUnitVectors(nose, new THREE.Vector3(0, 1, 0));
+  fix.position.set(0, 0, 0); fix.updateMatrixWorld(true);
+  fillInfo();
+  const errs = [];
+  let done = 0;
+  for (const p of D.parts) {
+    say(`부품을 불러오는 중입니다… (${done}/${D.parts.length}) ${p.name || p.file || ""}`);
+    try {
+      if (p.hidden) { done++; continue; }
+      const objs = await buildPart(p);
+      objs.forEach((o) => fix.add(o));
+      items.push({ p, objs });
+    } catch (e) { errs.push(`${p.name || p.file}: ${e.message}`); }
+    done++;
+  }
+  // 꼬리를 바닥(y = 0)에, 중심축을 가운데로
+  fix.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(fix);
+  if (box.isEmpty()) { say(errs.length ? "부품 파일을 불러오지 못했습니다.\n" + errs.slice(0, 4).join("\n") : "보여 줄 부품이 없습니다.", true); return; }
+  const c = box.getCenter(new THREE.Vector3());
+  fix.position.set(-c.x, -box.min.y, -c.z);
+  fix.updateMatrixWorld(true);
+  items.forEach((it) => { it.objs.forEach((o) => { o.userData.home = o.position.clone(); }); const b = new THREE.Box3(); it.objs.forEach((o) => b.expandByObject(o)); it.box = b; });
+  totalBox = new THREE.Box3().setFromObject(fix);
+  drawParts(); applyLook(); home(); say(errs.length ? "일부 부품을 불러오지 못했습니다: " + errs.slice(0, 3).join(" / ") : "", !!errs.length);
+  if (!errs.length) msgEl.hidden = true;
+  loadCharts();
+  if (window.astroReport) setTimeout(window.astroReport, 50);
+}
+let totalBox = new THREE.Box3();
+
+// ---------------- info / parts list ----------------
+function fillInfo() {
+  $("vName").textContent = D.name || "이름 없는 설계";
+  $("vCode").textContent = [D.code, D.gen ? `${D.gen}기` : ""].filter(Boolean).join(" · ");
+  $("vSum").textContent = D.summary || "";
+  document.title = `${D.code || D.name || "로켓"} · 로켓 3D | ASTRO`;
+  const specs = Array.isArray(D.specs) ? D.specs : [];
+  $("vSpecs").innerHTML = specs.length ? specs.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("") : `<dt>부품 수</dt><dd>${D.parts.length}</dd>`;
+  $("cDesc").hidden = !D.description; $("vDesc").textContent = D.description || "";
+}
+function colorOf(p) { return p.color || "#9aa3ab"; }
+function drawParts() {
+  const groups = [];
+  items.forEach((it, i) => { const g = it.p.group || "부품"; let x = groups.find((y) => y[0] === g); if (!x) groups.push(x = [g, []]); x[1].push(i); });
+  const order = Array.isArray(D.groups) ? D.groups : [];
+  groups.sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99));
+  $("vParts").innerHTML = groups.map(([g, ix]) => `<li class="grp">${esc(g)}</li>` + ix.map((i) => { const p = items[i].p; const n = (p.copies && +p.copies.count > 1 ? +p.copies.count : 1) * (+p.qty || 1);
+    return `<li><button type="button" data-i="${i}" aria-current="${sel === i}"><i style="background:${esc(colorOf(p))}"></i><span>${esc(p.name || p.id || p.file)}</span>${n > 1 ? `<small>×${n}</small>` : ""}</button></li>`; }).join("")).join("");
+}
+$("vParts").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) select(+b.dataset.i === sel ? null : +b.dataset.i); });
+function sizeOf(it) {
+  // 부품 하나(복사본 제외)의 크기: 파일 좌표 기준
+  const b = new THREE.Box3().setFromObject(it.objs[0]); const s = b.getSize(new THREE.Vector3());
+  return [s.x, s.y, s.z].map((v) => v.toFixed(v >= 100 ? 0 : 1));
+}
+function select(i) {
+  sel = i;
+  $("vParts").querySelectorAll("[data-i]").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.i === sel)));
+  $("bSolo").disabled = sel == null;
+  if (sel == null) { solo = false; $("bSolo").setAttribute("aria-pressed", "false"); }
+  const it = items[sel];
+  $("cDetail").hidden = !it;
+  if (it) {
+    const p = it.p, n = (p.copies && +p.copies.count > 1 ? +p.copies.count : 1) * (+p.qty || 1);
+    $("dName").textContent = p.name || p.id || p.file;
+    $("dMeta").textContent = [p.group, p.made, p.material, n > 1 ? `${n}개` : ""].filter(Boolean).join(" · ");
+    const s = sizeOf(it);
+    $("dDims").innerHTML = `<dt>크기 (가로×세로×높이)</dt><dd>${s.join(" × ")} mm</dd><dt>파일</dt><dd>${esc(fileName(p))}</dd>`;
+    $("dNote").hidden = !p.note; $("dNote").textContent = p.note || "";
+  }
+  applyLook(); if (solo) frame(boxOfSel()); needs = true;
+}
+function boxOfSel() { const b = new THREE.Box3(); if (sel != null) items[sel].objs.forEach((o) => b.expandByObject(o)); return b; }
+function applyLook() {
+  items.forEach((it, i) => {
+    const on = sel == null || i === sel;
+    it.objs.forEach((o) => { o.visible = !solo || i === sel; });
+    meshesOf(it).forEach((m) => {
+      const base = it.p.opacity == null ? 1 : +it.p.opacity;
+      m.material.opacity = on ? base : Math.min(base, 0.16);
+      m.material.transparent = m.material.opacity < 1;
+      m.material.depthWrite = m.material.opacity >= 0.5;
+      m.material.emissive = new THREE.Color(i === sel ? css("--accent") || "#2456d6" : "#000000");
+      m.material.emissiveIntensity = i === sel ? 0.18 : 0;
+      m.material.clippingPlanes = cut ? [cutPlane] : [];
+      m.material.needsUpdate = true;
+    });
+  });
+  needs = true;
+}
+$("dDl").addEventListener("click", async () => {
+  const it = items[sel]; if (!it) return;
+  const b = $("dDl"); b.disabled = true; const t = b.textContent; b.textContent = "준비 중…";
+  try { const buf = await fetchBuf(urlOf(it.p.file)); (window.astroSave || (() => {}))({ filename: fileName(it.p), data: new Blob([buf]) }); }
+  catch (e) { alert("내려받지 못했습니다: " + e.message); }
+  b.disabled = false; b.textContent = t;
+});
+
+// ---------------- camera ----------------
+function frame(box) {
+  if (!box || box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), r = Math.max(40, box.getSize(new THREE.Vector3()).length() / 2);
+  const d = r / Math.sin(camera.fov * Math.PI / 360) * 1.05;
+  camera.position.set(c.x + d * 0.62, c.y + d * 0.22, c.z + d * 0.75);
+  camera.near = Math.max(0.5, d / 200); camera.far = d * 60; camera.updateProjectionMatrix();
+  controls.target.copy(c); controls.update(); needs = true;
+}
+function home() { const s = totalBox.getSize(new THREE.Vector3()); if (grid) { const span = Math.max(400, Math.ceil(Math.max(s.x, s.y, s.z) * 1.6 / 100) * 100); grid.scale.setScalar(span / 2000); } frame(solo ? boxOfSel() : totalBox); }
+$("bHome").addEventListener("click", home);
+$("bSolo").addEventListener("click", () => { if (sel == null) return; solo = !solo; $("bSolo").setAttribute("aria-pressed", String(solo)); applyLook(); home(); });
+$("bCut").addEventListener("click", () => { cut = !cut; $("bCut").setAttribute("aria-pressed", String(cut)); applyLook(); });
+$("bExp").addEventListener("input", (e) => {
+  expl = +e.target.value / 100;
+  const cy = totalBox.getCenter(new THREE.Vector3()).y;
+  // 조립 좌표(fix 안)에서 기체 축 방향으로 벌림
+  const axisLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(fix.quaternion.clone().invert());
+  items.forEach((it) => {
+    const ic = it.box.getCenter(new THREE.Vector3()).y;
+    const off = (ic - cy) * expl * 1.2 / unit;
+    it.objs.forEach((o) => { o.position.copy(o.userData.home).addScaledVector(axisLocal, off); });
+  });
+  needs = true;
+});
+function isFull() { return document.fullscreenElement === stage || stage.classList.contains("maxi"); }
+$("bFull").addEventListener("click", async () => {
+  if (isFull()) { if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); stage.classList.remove("maxi"); }
+  else { try { await stage.requestFullscreen(); } catch (e) { stage.classList.add("maxi"); } }
+  setTimeout(() => { $("bFull").textContent = isFull() ? "⛶ 나가기" : "⛶ 전체화면"; resize(); }, 120);
+});
+document.addEventListener("fullscreenchange", () => { $("bFull").textContent = isFull() ? "⛶ 나가기" : "⛶ 전체화면"; setTimeout(resize, 60); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stage.classList.contains("maxi")) { stage.classList.remove("maxi"); $("bFull").textContent = "⛶ 전체화면"; setTimeout(resize, 60); } });
+
+// ---------------- picking / ruler ----------------
+const ray = new THREE.Raycaster();
+function hit(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const v = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(v, camera);
+  const ms = []; items.forEach((it, i) => meshesOf(it).forEach((m) => { if (m.visible && m.parent.visible && (sel == null || i === sel || !solo)) { m.userData.idx = i; ms.push(m); } }));
+  const hs = ray.intersectObjects(ms, false).filter((h) => !cut || h.point.x <= 0.001);
+  return hs[0] || null;
+}
+let down = null, measuring = false, pts = [], mGroup = new THREE.Group(), mLab = null; scene.add(mGroup);
+renderer.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) { down = null; return; }
+  down = null;
+  const h = hit(e);
+  if (measuring) { if (h) addPoint(h.point); return; }
+  select(h ? (h.object.userData.idx === sel ? null : h.object.userData.idx) : null);
+});
+function clearMeasure() { pts = []; while (mGroup.children.length) mGroup.remove(mGroup.children[0]); if (mLab) { mLab.remove(); mLab = null; } $("readout").hidden = true; needs = true; }
+function addPoint(p) {
+  if (pts.length >= 2) clearMeasure();
+  pts.push(p.clone());
+  const r = Math.max(1.5, totalBox.getSize(new THREE.Vector3()).length() * 0.004);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: css("--measure") || "#e8710a", depthTest: false }));
+  dot.renderOrder = 10; dot.position.copy(p); mGroup.add(dot);
+  if (pts.length === 2) {
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: css("--measure") || "#e8710a", depthTest: false })); l.renderOrder = 10; mGroup.add(l);
+    const d = pts[0].distanceTo(pts[1]);
+    $("rdVal").textContent = `${d >= 100 ? d.toFixed(1) : d.toFixed(2)} mm`; $("readout").hidden = false;
+    mLab = document.createElement("div"); mLab.className = "mlab"; mLab.textContent = `${d.toFixed(1)} mm`; stage.appendChild(mLab);
+  }
+  needs = true;
+}
+function placeMLabel() {
+  if (!mLab || pts.length < 2) return;
+  const m = pts[0].clone().add(pts[1]).multiplyScalar(0.5).project(camera);
+  mLab.style.left = `${(m.x + 1) / 2 * stage.clientWidth}px`; mLab.style.top = `${(1 - m.y) / 2 * stage.clientHeight}px`;
+}
+$("bRuler").addEventListener("click", () => { measuring = !measuring; $("bRuler").setAttribute("aria-pressed", String(measuring)); stage.classList.toggle("measuring", measuring); if (!measuring) clearMeasure(); });
+$("rdClr").addEventListener("click", clearMeasure);
+
+// ---------------- charts (추력 · 비행) ----------------
+function parseThrust(txt, name) {
+  const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith(";") && !l.startsWith("#"));
+  const pts = []; let head = null;
+  const isEng = /\.eng$/i.test(name || "") || (lines[0] && lines[0].split(/\s+/).length >= 7 && isNaN(+lines[0].split(/\s+/)[0]));
+  lines.forEach((l, i) => {
+    if (isEng && i === 0) { head = l.split(/\s+/); return; }
+    const c = l.split(/[,\t; ]+/).map(Number);
+    if (c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) pts.push([c[0], c[1]]);
+  });
+  return { pts, head };
+}
+function parseFlight(txt) {
+  const rows = [], lines = txt.split(/\r?\n/); let cols = null;
+  for (const raw of lines) {
+    const l = raw.trim(); if (!l) continue;
+    if (l.startsWith("#")) { const h = l.replace(/^#\s*/, ""); if (/time/i.test(h) && h.includes(",")) cols = h.split(",").map((s) => s.trim()); continue; }
+    const c = l.split(",");
+    if (c.some((x) => x.trim() !== "" && isNaN(+x))) { if (!cols) cols = c.map((s) => s.trim()); continue; }
+    rows.push(c.map((x) => (x.trim() === "" ? NaN : +x)));
+  }
+  if (!cols) cols = ["Time", "Altitude"];
+  const find = (re) => cols.findIndex((c) => re.test(c));
+  return { rows, iT: Math.max(0, find(/^time/i)), iA: find(/altitude/i), iV: find(/total velocity|^velocity/i), iVz: find(/vertical velocity/i) };
+}
+function lineChart(cv, xs, ys, opt) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth || 280, H = cv.clientHeight || 150;
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (xs.length < 2) return;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys) * 1.08 || 1, L = 34, B = 18, T = 8, R = 8;
+  const X = (x) => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = (y) => T + (1 - y / y1) * (H - T - B);
+  g.strokeStyle = css("--line"); g.lineWidth = 1; g.font = `10px ${css("--font-mono") || "monospace"}`; g.fillStyle = css("--muted");
+  for (let k = 0; k <= 3; k++) { const v = y1 * k / 3, y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(v >= 100 ? v.toFixed(0) : v.toFixed(1), 2, y + 3); }
+  g.fillText(`${x1.toFixed(1)} ${opt.xu}`, W - R - 46, H - 4); g.fillText(opt.yu, L + 4, T + 10);
+  g.strokeStyle = css("--accent") || "#2456d6"; g.lineWidth = 2; g.beginPath();
+  xs.forEach((x, i) => { const px = X(x), py = Y(ys[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+}
+let thrustData = null, flightData = null;
+async function loadCharts() {
+  thrustData = flightData = null; $("cThrust").hidden = true; $("cFlight").hidden = true;
+  const m = D.motor || {};
+  if (m.thrust) {
+    try {
+      const t = parseThrust(await fetchText(urlOf(m.thrust)), m.thrust);
+      if (t.pts.length > 1) {
+        if (t.pts[0][0] > 0) t.pts.unshift([0, 0]);
+        let I = 0, F = 0; for (let i = 1; i < t.pts.length; i++) { const dt = t.pts[i][0] - t.pts[i - 1][0]; I += dt * (t.pts[i][1] + t.pts[i - 1][1]) / 2; } t.pts.forEach((p) => { F = Math.max(F, p[1]); });
+        thrustData = t; $("cThrust").hidden = false;
+        $("thrustKv").innerHTML = [m.name ? ["모터", m.name] : null, ["총역적", `${I.toFixed(1)} N·s`], ["최대 추력", `${F.toFixed(1)} N`], ["연소 시간", `${t.pts[t.pts.length - 1][0].toFixed(2)} s`]].filter(Boolean).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("");
+      }
+    } catch (e) { console.warn("thrust", e); }
+  }
+  const f = D.flight || {};
+  if (f.file || (Array.isArray(f.summary) && f.summary.length)) {
+    $("cFlight").hidden = false;
+    if (f.file) {
+      try {
+        const p = parseFlight(await fetchText(urlOf(f.file)));
+        if (p.iA >= 0 && p.rows.length > 1) {
+          flightData = p;
+          const t = p.rows.map((r) => r[p.iT]), a = p.rows.map((r) => r[p.iA] || 0);
+          const ap = Math.max(...a), tA = t[a.indexOf(ap)], vmax = p.iV >= 0 ? Math.max(...p.rows.map((r) => r[p.iV] || 0)) : p.iVz >= 0 ? Math.max(...p.rows.map((r) => r[p.iVz] || 0)) : null;
+          if (!(Array.isArray(f.summary) && f.summary.length)) f.summary = [["최고 고도", `${ap.toFixed(1)} m`], ["최고 고도 시각", `${tA.toFixed(1)} s`], vmax != null ? ["최고 속도", `${vmax.toFixed(1)} m/s`] : null, ["비행 시간", `${t[t.length - 1].toFixed(1)} s`]].filter(Boolean);
+        }
+      } catch (e) { console.warn("flight", e); }
+    }
+    $("cFlight").querySelector("canvas").hidden = !flightData;
+    $("flightKv").innerHTML = (f.summary || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("");
+    $("flightNote").textContent = f.note || (flightData ? "고도(m) — 시간(s)" : "");
+  }
+  drawCharts();
+}
+function drawCharts() {
+  if (thrustData) lineChart($("thrustC"), thrustData.pts.map((p) => p[0]), thrustData.pts.map((p) => p[1]), { xu: "s", yu: "N" });
+  if (flightData) lineChart($("flightC"), flightData.rows.map((r) => r[flightData.iT]), flightData.rows.map((r) => r[flightData.iA] || 0), { xu: "s", yu: "m" });
+}
+
+// ---------------- theme ----------------
+new MutationObserver(() => { themeScene(); applyLook(); drawCharts(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-astro"] });
+themeScene(); resize(); loop();
+
+// ---------------- 시작: ?src=rocket.json 주소 또는 사이트에서 보낸 미리보기 ----------------
+window.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type === "astro-r3d-load" && d.manifest) load(d.manifest, d.files || {}, d.base || "").catch((er) => say("불러오지 못했습니다: " + er.message, true));
+});
+const src = new URLSearchParams(location.search).get("src");
+if (src) {
+  fetch(src).then((r) => { if (!r.ok) throw new Error(`rocket.json (${r.status})`); return r.json(); })
+    .then((m) => load(m, {}, new URL(src, location.href).href))
+    .catch((er) => say("설계를 불러오지 못했습니다: " + er.message, true));
+} else if (window.parent === window) say("보여 줄 설계가 없습니다. 주소 끝에 ?src=rocket.json 주소를 붙여 주십시오.");
+else parent.postMessage({ type: "astro-r3d-ready" }, "*");
+})();
+</script>
+</body>
+</html>

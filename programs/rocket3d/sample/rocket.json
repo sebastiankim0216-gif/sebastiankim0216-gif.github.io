@@ -1,0 +1,133 @@
+{
+  "format": "astro-rocket/1",
+  "name": "예시 로켓 (샘플 패키지)",
+  "code": "SAMPLE-01",
+  "gen": 52,
+  "dept": "aero",
+  "summary": "업로드 형식을 확인하기 위한 간단한 예시 설계입니다. Ø84 × 약 880 mm",
+  "description": "노즈콘 · 몸체 지관 · 모터 튜브 · 센터링 링 2개 · 핀 3장으로 된 예시입니다.\n좌표 단위는 mm, 로켓 머리 방향은 +z, 로켓 중심축은 원점(x=0, y=0)을 지납니다.",
+  "units": "mm",
+  "noseAxis": "+z",
+  "specs": [
+    [
+      "전장",
+      "약 880 mm"
+    ],
+    [
+      "외경",
+      "Ø84 mm"
+    ],
+    [
+      "모터",
+      "예시 KNSB 400 g"
+    ],
+    [
+      "무게(예상)",
+      "1,650 g"
+    ]
+  ],
+  "groups": [
+    "기체",
+    "추진",
+    "회수"
+  ],
+  "parts": [
+    {
+      "id": "nose",
+      "name": "노즈콘 (탄젠트 오자이브)",
+      "file": "parts/nose.stl",
+      "group": "기체",
+      "color": "#f26a1b",
+      "made": "3D 프린팅",
+      "material": "PLA",
+      "position": [
+        0,
+        0,
+        620
+      ],
+      "note": "어깨 길이 40 mm가 몸체 안으로 들어갑니다."
+    },
+    {
+      "id": "body",
+      "name": "몸체 지관 Ø84",
+      "file": "parts/body_tube.stl",
+      "group": "기체",
+      "color": "#d9c3a0",
+      "made": "구매",
+      "material": "지관",
+      "position": [
+        0,
+        0,
+        60
+      ],
+      "opacity": 0.55
+    },
+    {
+      "id": "fin",
+      "name": "핀",
+      "file": "parts/fin.stl",
+      "group": "기체",
+      "color": "#2456d6",
+      "made": "레이저 가공",
+      "material": "합판 3 mm",
+      "position": [
+        0,
+        0,
+        60
+      ],
+      "copies": {
+        "count": 3
+      }
+    },
+    {
+      "id": "mmt",
+      "name": "모터 튜브",
+      "file": "parts/motor_tube.stl",
+      "group": "추진",
+      "color": "#8a8f98",
+      "made": "구매",
+      "material": "PVC",
+      "position": [
+        0,
+        0,
+        30
+      ]
+    },
+    {
+      "id": "ring1",
+      "name": "센터링 링 (아래)",
+      "file": "parts/centering_ring.stl",
+      "group": "추진",
+      "color": "#333a44",
+      "made": "3D 프린팅",
+      "material": "PETG",
+      "position": [
+        0,
+        0,
+        70
+      ]
+    },
+    {
+      "id": "ring2",
+      "name": "센터링 링 (위)",
+      "file": "parts/centering_ring.stl",
+      "group": "추진",
+      "color": "#333a44",
+      "made": "3D 프린팅",
+      "material": "PETG",
+      "position": [
+        0,
+        0,
+        240
+      ]
+    }
+  ],
+  "motor": {
+    "name": "예시 KNSB 400 g",
+    "thrust": "motor/thrust.eng"
+  },
+  "flight": {
+    "file": "flight/sim.csv",
+    "note": "예시 계산 값입니다."
+  }
+}
